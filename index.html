@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptForge — Art & Video Prompt Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#0a0a0f;
+  --bg-secondary:#12121a;
+  --bg-card:#1a1a2e;
+  --bg-glass:rgba(26,26,46,0.65);
+  --border-glass:rgba(255,255,255,0.08);
+  --text-primary:#f0f0f5;
+  --text-secondary:#a0a0b8;
+  --text-muted:#6b6b80;
+  --accent-1:#8b5cf6;
+  --accent-2:#d946ef;
+  --accent-3:#06b6d4;
+  --gradient-accent:linear-gradient(135deg,#8b5cf6,#d946ef);
+  --gradient-accent2:linear-gradient(135deg,#d946ef,#06b6d4);
+  --gradient-bg:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(217,70,239,0.1));
+  --shadow-glow:0 0 30px rgba(139,92,246,0.2);
+  --radius:12px;
+  --radius-lg:16px;
+  --transition:0.3s cubic-bezier(0.4,0,0.2,1);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.6;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%,rgba(139,92,246,0.12),transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%,rgba(217,70,239,0.08),transparent);
+  pointer-events:none;z-index:0;
+}
+.container{max-width:1100px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+
+/* Header */
+.header{
+  padding:28px 0 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border-glass);
+  margin-bottom:32px;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:40px;height:40px;border-radius:10px;
+  background:var(--gradient-accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  box-shadow:0 0 20px rgba(139,92,246,0.3);
+}
+.logo-text{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.logo-text span{background:var(--gradient-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-badge{
+  font-size:11px;font-weight:600;letter-spacing:0.5px;
+  padding:4px 10px;border-radius:20px;
+  background:var(--gradient-bg);border:1px solid rgba(139,92,246,0.25);
+  color:var(--accent-1);
+}
+
+/* Controls */
+.controls-panel{
+  background:var(--bg-glass);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border-glass);
+  border-radius:var(--radius-lg);
+  padding:28px;
+  margin-bottom:24px;
+  box-shadow:var(--shadow-glow);
+}
+.controls-row{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:20px}
+.control-group{flex:1;min-width:200px}
+.control-label{
+  display:block;font-size:12px;font-weight:600;
+  text-transform:uppercase;letter-spacing:1px;
+  color:var(--text-secondary);margin-bottom:10px;
+}
+
+/* Category chips */
+.category-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:7px 16px;border-radius:20px;font-size:13px;font-weight:500;
+  border:1px solid var(--border-glass);background:var(--bg-secondary);
+  color:var(--text-secondary);cursor:pointer;
+  transition:var(--transition);user-select:none;
+}
+.chip:hover{border-color:rgba(139,92,246,0.4);color:var(--text-primary)}
+.chip.active{
+  background:var(--gradient-accent);color:#fff;
+  border-color:transparent;
+  box-shadow:0 0 16px rgba(139,92,246,0.35);
+}
+
+/* Slider */
+.slider-wrap{display:flex;align-items:center;gap:14px}
+.slider{
+  -webkit-appearance:none;appearance:none;flex:1;
+  height:6px;border-radius:3px;
+  background:var(--bg-secondary);outline:none;
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--gradient-accent);cursor:pointer;
+  box-shadow:0 0 10px rgba(139,92,246,0.4);
+  transition:var(--transition);
+}
+.slider::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.slider::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;border:none;
+  background:var(--gradient-accent);cursor:pointer;
+}
+.slider-value{
+  font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;
+  color:var(--accent-1);min-width:40px;text-align:center;
+}
+
+/* Generate button */
+.btn-generate{
+  width:100%;padding:16px 32px;border:none;border-radius:var(--radius);
+  font-family:inherit;font-size:16px;font-weight:700;
+  color:#fff;cursor:pointer;
+  background:var(--gradient-accent);
+  background-size:200% 200%;
+  box-shadow:0 4px 24px rgba(139,92,246,0.3);
+  transition:var(--transition);
+  position:relative;overflow:hidden;
+  letter-spacing:0.3px;
+}
+.btn-generate:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 32px rgba(139,92,246,0.45);
+  background-position:100% 0;
+}
+.btn-generate:active{transform:translateY(0);box-shadow:0 2px 12px rgba(139,92,246,0.3)}
+.btn-generate::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
+  transform:translateX(-100%);
+  transition:0.6s;
+}
+.btn-generate:hover::after{transform:translateX(100%)}
+.btn-generate .emoji{margin-right:8px}
+
+/* Main grid */
+.main-grid{display:grid;grid-template-columns:1fr 340px;gap:24px;margin-bottom:40px}
+@media(max-width:800px){.main-grid{grid-template-columns:1fr}}
+
+/* Prompt card */
+.prompt-card{
+  background:var(--bg-glass);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border-glass);
+  border-radius:var(--radius-lg);
+  padding:0;overflow:hidden;
+  min-height:320px;
+  display:flex;flex-direction:column;
+}
+.prompt-card-header{
+  padding:18px 24px;
+  border-bottom:1px solid var(--border-glass);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.prompt-card-title{font-size:14px;font-weight:600;color:var(--text-secondary)}
+.category-badge{
+  font-size:11px;font-weight:600;padding:4px 10px;
+  border-radius:12px;
+  background:var(--gradient-bg);border:1px solid rgba(139,92,246,0.2);
+  color:var(--accent-2);text-transform:uppercase;letter-spacing:0.5px;
+}
+.prompt-card-body{padding:24px;flex:1;display:flex;flex-direction:column;gap:18px}
+.prompt-en{
+  font-size:18px;font-weight:500;line-height:1.7;
+  color:var(--text-primary);
+}
+.prompt-zh{
+  font-size:15px;line-height:1.7;
+  color:var(--text-secondary);
+  padding-left:14px;
+  border-left:3px solid;
+  border-image:var(--gradient-accent)1;
+}
+.prompt-card-footer{
+  padding:14px 24px;
+  border-top:1px solid var(--border-glass);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.btn-copy{
+  padding:8px 18px;border-radius:8px;
+  background:var(--bg-secondary);border:1px solid var(--border-glass);
+  color:var(--text-secondary);font-size:13px;font-weight:500;
+  cursor:pointer;transition:var(--transition);font-family:inherit;
+  display:flex;align-items:center;gap:6px;
+}
+.btn-copy:hover{border-color:var(--accent-1);color:var(--accent-1);background:rgba(139,92,246,0.08)}
+.btn-copy.copied{background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.3);color:#10b981}
+.word-count{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+
+/* Empty state */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;min-height:280px;gap:14px;
+  color:var(--text-muted);
+}
+.empty-state .icon{font-size:48px;opacity:0.4}
+.empty-state p{font-size:14px}
+
+/* History panel */
+.history-panel{
+  background:var(--bg-glass);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border-glass);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  max-height:600px;
+}
+.history-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border-glass);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.history-title{font-size:14px;font-weight:600;color:var(--text-secondary)}
+.btn-clear{
+  font-size:11px;font-weight:500;padding:4px 10px;
+  border-radius:6px;border:1px solid var(--border-glass);
+  background:transparent;color:var(--text-muted);
+  cursor:pointer;transition:var(--transition);font-family:inherit;
+}
+.btn-clear:hover{border-color:rgba(239,68,68,0.4);color:#ef4444}
+.history-list{flex:1;overflow-y:auto;padding:8px}
+.history-list::-webkit-scrollbar{width:4px}
+.history-list::-webkit-scrollbar-track{background:transparent}
+.history-list::-webkit-scrollbar-thumb{background:var(--border-glass);border-radius:2px}
+.history-item{
+  padding:12px 14px;border-radius:8px;margin-bottom:4px;
+  cursor:pointer;transition:var(--transition);
+  border:1px solid transparent;
+}
+.history-item:hover{background:rgba(139,92,246,0.06);border-color:var(--border-glass)}
+.history-item-en{font-size:13px;font-weight:500;color:var(--text-primary);line-height:1.4;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.history-item-meta{font-size:11px;color:var(--text-muted);margin-top:4px;display:flex;gap:8px;align-items:center}
+.history-item-cat{
+  padding:1px 6px;border-radius:4px;
+  background:rgba(139,92,246,0.1);color:var(--accent-1);font-weight:600;
+  text-transform:uppercase;font-size:10px;letter-spacing:0.3px;
+}
+.history-empty{padding:30px 20px;text-align:center;color:var(--text-muted);font-size:13px}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);
+  padding:12px 24px;border-radius:10px;
+  background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);
+  color:#10b981;font-size:14px;font-weight:500;
+  backdrop-filter:blur(12px);
+  opacity:0;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  z-index:999;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Animations */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.animate-in{animation:fadeInUp 0.4s ease-out}
+.prompt-en.animate-in{animation:fadeInUp 0.35s ease-out}
+.prompt-zh.animate-in{animation:fadeInUp 0.4s ease-out 0.05s both}
+
+/* Generating state */
+.generating .prompt-en{
+  background:linear-gradient(90deg,var(--bg-secondary) 25%,rgba(139,92,246,0.08) 50%,var(--bg-secondary) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;
+  border-radius:6px;
+  min-height:28px;
+}
+
+/* Mobile */
+@media(max-width:600px){
+  .header{flex-direction:column;align-items:flex-start;gap:10px}
+  .controls-panel{padding:20px}
+  .controls-row{gap:16px}
+  .control-group{min-width:100%}
+  .prompt-en{font-size:16px}
+  .prompt-zh{font-size:14px}
+  .prompt-card-body{padding:18px}
+  .main-grid{gap:16px}
+}
+
+/* Footer */
+.footer{
+  text-align:center;padding:32px 0;
+  color:var(--text-muted);font-size:12px;
+  border-top:1px solid var(--border-glass);
+  margin-top:20px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <div class="logo-text">Prompt<span>Forge</span></div>
+    </div>
+    <div class="header-badge">ART & VIDEO PROMPTS</div>
+  </header>
+
+  <div class="controls-panel">
+    <div class="controls-row">
+      <div class="control-group">
+        <label class="control-label">Category</label>
+        <div class="category-chips" id="categoryChips"></div>
+      </div>
+      <div class="control-group">
+        <label class="control-label">Word Count</label>
+        <div class="slider-wrap">
+          <input type="range" class="slider" id="wordSlider" min="3" max="30" value="12">
+          <span class="slider-value" id="wordValue">12</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-generate" id="btnGenerate" onclick="generatePrompt()">
+      <span class="emoji">⚡</span> Generate Prompt
+    </button>
+  </div>
+
+  <div class="main-grid">
+    <div class="prompt-card" id="promptCard">
+      <div class="prompt-card-header">
+        <span class="prompt-card-title">Generated Prompt</span>
+        <span class="category-badge" id="categoryBadge" style="display:none"></span>
+      </div>
+      <div class="prompt-card-body" id="promptBody">
+        <div class="empty-state">
+          <div class="icon">🎨</div>
+          <p>Click "Generate Prompt" to create a random art prompt</p>
+        </div>
+      </div>
+      <div class="prompt-card-footer" id="promptFooter" style="display:none">
+        <span class="word-count" id="wordCount"></span>
+        <button class="btn-copy" id="btnCopy" onclick="copyPrompt()">
+          📋 Copy
+        </button>
+      </div>
+    </div>
+
+    <div class="history-panel">
+      <div class="history-header">
+        <span class="history-title">📜 History</span>
+        <button class="btn-clear" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No prompts yet</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    PromptForge — Built for creators who need inspiration on demand
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Category Definitions ───
+const CATEGORIES = [
+  { id: 'landscape', label: '🏔 Landscape', icon: '🏔' },
+  { id: 'portrait', label: '👤 Portrait', icon: '👤' },
+  { id: 'abstract', label: '🌀 Abstract', icon: '🌀' },
+  { id: 'scifi', label: '🚀 Sci-Fi', icon: '🚀' },
+  { id: 'fantasy', label: '🧙 Fantasy', icon: '🧙' },
+  { id: 'horror', label: '👻 Horror', icon: '👻' },
+  { id: 'anime', label: '🌸 Anime', icon: '🌸' },
+  { id: 'photography', label: '📷 Photography', icon: '📷' },
+  { id: 'cyberpunk', label: '🌆 Cyberpunk', icon: '🌆' },
+  { id: 'steampunk', label: '⚙️ Steampunk', icon: '⚙️' },
+];
+
+// ─── Keyword Database (220+ words with Chinese translations) ───
+const KEYWORDS = {
+  // ── Subjects ──
+  subjects: {
+    landscape: [
+      { en:'mountain range', zh:'山脉' },
+      { en:'valley', zh:'山谷' },
+      { en:'waterfall', zh:'瀑布' },
+      { en:'desert dunes', zh:'沙漠沙丘' },
+      { en:'northern lights', zh:'北极光' },
+      { en:'volcanic crater', zh:'火山口' },
+      { en:'ancient forest', zh:'古老森林' },
+      { en:'frozen lake', zh:'冰封湖泊' },
+      { en:'coral reef', zh:'珊瑚礁' },
+      { en:'floating islands', zh:'浮空岛' },
+      { en:'crystal cave', zh:'水晶洞穴' },
+      { en:'bamboo grove', zh:'竹林' },
+      { en:'savanna sunset', zh:'稀树草原日落' },
+      { en:'glacier', zh:'冰川' },
+      { en:'cherry blossom hill', zh:'樱花山丘' },
+      { en:'misty highlands', zh:'雾笼高地' },
+      { en:'ocean cliff', zh:'海崖' },
+      { en:'rainforest canopy', zh:'雨林树冠' },
+    ],
+    portrait: [
+      { en:'warrior queen', zh:'战士女王' },
+      { en:'elderly sage', zh:'年迈智者' },
+      { en:'mysterious stranger', zh:'神秘陌生人' },
+      { en:'cyber hacker', zh:'赛博黑客' },
+      { en:'celestial goddess', zh:'天界女神' },
+      { en:'steampunk inventor', zh:'蒸汽朋克发明家' },
+      { en:'nomadic wanderer', zh:'流浪者' },
+      { en:'masked phantom', zh:'面具幽灵' },
+      { en:'royal guardian', zh:'皇家守卫' },
+      { en:'forest spirit', zh:'森林精灵' },
+      { en:'time traveler', zh:'时间旅行者' },
+      { en:'demonic sorceress', zh:'恶魔女巫' },
+      { en:'android child', zh:'仿生儿童' },
+      { en:'moon priestess', zh:'月之女祭司' },
+      { en:'pirate captain', zh:'海盗船长' },
+      { en:'shadow assassin', zh:'暗影刺客' },
+    ],
+    abstract: [
+      { en:'fractal pattern', zh:'分形图案' },
+      { en:'geometric vortex', zh:'几何漩涡' },
+      { en:'fluid dynamics', zh:'流体动力学' },
+      { en:'kaleidoscope', zh:'万花筒' },
+      { en:'chromatic wave', zh:'色波' },
+      { en:'prismatic shards', zh:'棱镜碎片' },
+      { en:'morphing topology', zh:'变形拓扑' },
+      { en:'entangled strings', zh:'纠缠弦线' },
+      { en:'sine landscape', zh:'正弦地貌' },
+      { en:'recursive forms', zh:'递归形态' },
+      { en:'quantum field', zh:'量子场' },
+      { en:'particle swarm', zh:'粒子群' },
+      { en:'noise gradient', zh:'噪点渐变' },
+      { en:'harmonic resonance', zh:'谐振' },
+      { en:'moire interference', zh:'莫尔干涉' },
+      { en:'dimensional rift', zh:'维度裂缝' },
+    ],
+    scifi: [
+      { en:'space station', zh:'空间站' },
+      { en:'alien ruins', zh:'外星废墟' },
+      { en:'nebula core', zh:'星云核心' },
+      { en:'terraform machine', zh:'地球化改造机' },
+      { en:'quantum computer', zh:'量子计算机' },
+      { en:'colony ship', zh:'殖民飞船' },
+      { en:'dyson sphere', zh:'戴森球' },
+      { en:'wormhole gateway', zh:'虫洞通道' },
+      { en:'zero-gravity lab', zh:'零重力实验室' },
+      { en:'cybernetic organism', zh:'半机械生物' },
+      { en:'plasma reactor', zh:'等离子反应堆' },
+      { en:'android army', zh:'仿生人军队' },
+      { en:'orbital elevator', zh:'轨道电梯' },
+      { en:'dark matter engine', zh:'暗物质引擎' },
+      { en:'bio-dome', zh:'生态穹顶' },
+      { en:'stasis pod', zh:'休眠舱' },
+    ],
+    fantasy: [
+      { en:'dragon lair', zh:'龙巢' },
+      { en:'enchanted castle', zh:'魔法城堡' },
+      { en:'elven sanctuary', zh:'精灵圣所' },
+      { en:'demonic portal', zh:'恶魔传送门' },
+      { en:'phoenix nest', zh:'凤凰巢' },
+      { en:'magic academy', zh:'魔法学院' },
+      { en:'underground kingdom', zh:'地下王国' },
+      { en:'fairy ring', zh:'仙女环' },
+      { en:'cursed battlefield', zh:'被诅咒的战场' },
+      { en:'titan tomb', zh:'泰坦之墓' },
+      { en:'spell library', zh:'咒语图书馆' },
+      { en:'mystic obelisk', zh:'神秘方尖碑' },
+      { en:'shapeshifter den', zh:'变形者巢穴' },
+      { en:'crystal throne', zh:'水晶王座' },
+      { en:'world tree', zh:'世界树' },
+      { en:'shadow realm', zh:'暗影领域' },
+    ],
+    horror: [
+      { en:'abandoned asylum', zh:'废弃精神病院' },
+      { en:'flesh corridor', zh:'血肉走廊' },
+      { en:'possessed doll', zh:'被附身的娃娃' },
+      { en:'graveyard fog', zh:'墓地迷雾' },
+      { en:'mirror dimension', zh:'镜中维度' },
+      { en:'blood ritual circle', zh:'血祭阵' },
+      { en:'crawling horror', zh:'爬行恐惧' },
+      { en:'shadow stalker', zh:'暗影跟踪者' },
+      { en:'body horror garden', zh:'肉体恐怖花园' },
+      { en:'screaming well', zh:'尖叫之井' },
+      { en:'undead procession', zh:'亡灵行列' },
+      { en:'mutilated angel', zh:'残缺天使' },
+      { en:'eyeless watcher', zh:'无眼守望者' },
+      { en:'sinister playground', zh:'邪恶游乐场' },
+      { en:'rotting cathedral', zh:'腐烂大教堂' },
+      { en:'parasitic hive', zh:'寄生蜂巢' },
+    ],
+    anime: [
+      { en:'magical girl', zh:'魔法少女' },
+      { en:'mecha pilot', zh:'机甲驾驶员' },
+      { en:'school rooftop', zh:'学校天台' },
+      { en:'sakura storm', zh:'樱花风暴' },
+      { en:'spirit fox', zh:'灵狐' },
+      { en:'katana duel', zh:'武士刀决斗' },
+      { en:'demon slayer', zh:'鬼杀队' },
+      { en:'floating shrine', zh:'浮空神社' },
+      { en:'idol concert', zh:'偶像演唱会' },
+      { en:'battle aura', zh:'战斗气场' },
+      { en:'moonlight ninja', zh:'月光忍者' },
+      { en:'celestial dragon', zh:'天龙' },
+      { en:'power awakening', zh:'力量觉醒' },
+      { en:'cherry blossom portal', zh:'樱花传送门' },
+      { en:'divine armor', zh:'神圣铠甲' },
+      { en:'star guardian', zh:'星之守护者' },
+    ],
+    photography: [
+      { en:'golden hour portrait', zh:'黄金时刻人像' },
+      { en:'street nightlife', zh:'街头夜生活' },
+      { en:'macro dewdrop', zh:'微距露珠' },
+      { en:'aerial cityscape', zh:'航拍城市' },
+      { en:'long exposure light trails', zh:'长曝光光轨' },
+      { en:'silhouette sunset', zh:'剪影日落' },
+      { en:'foggy pier', zh:'雾中码头' },
+      { en:'neon alley', zh:'霓虹小巷' },
+      { en:'double exposure', zh:'双重曝光' },
+      { en:'rainy window', zh:'雨窗' },
+      { en:'vintage café', zh:'复古咖啡馆' },
+      { en:'reflections in puddles', zh:'水洼倒影' },
+      { en:'bokeh lights', zh:'散景光斑' },
+      { en:'infrared landscape', zh:'红外风景' },
+      { en:'tilt-shift miniature', zh:'移轴微缩' },
+      { en:'astro photography', zh:'星空摄影' },
+    ],
+    cyberpunk: [
+      { en:'neon district', zh:'霓虹区' },
+      { en:'augmented street samurai', zh:'改造街头武士' },
+      { en:'hologram billboard', zh:'全息广告牌' },
+      { en:'rain-soaked megacity', zh:'雨中超级都市' },
+      { en:'brain interface', zh:'脑机接口' },
+      { en:'synth nightclub', zh:'合成夜店' },
+      { en:'chrome prosthetics', zh:'铬金属义肢' },
+      { en:'digital ghost', zh:'数字幽灵' },
+      { en:'data stream', zh:'数据流' },
+      { en:'corporate tower', zh:'企业大厦' },
+      { en:'black market clinic', zh:'黑市诊所' },
+      { en:'neural implant', zh:'神经植入体' },
+      { en:'drone swarm', zh:'无人机群' },
+      { en:'underground hacker den', zh:'地下黑客据点' },
+      { en:'cybernetic enhancement', zh:'赛博强化' },
+      { en:'virtual reality prison', zh:'虚拟现实监狱' },
+    ],
+    steampunk: [
+      { en:'airship dock', zh:'飞艇码头' },
+      { en:'clockwork automaton', zh:'发条自动机' },
+      { en:'brass telescope', zh:'黄铜望远镜' },
+      { en:'steam-powered factory', zh:'蒸汽工厂' },
+      { en:'Victorian laboratory', zh:'维多利亚实验室' },
+      { en:'gear-driven carriage', zh:'齿轮驱动马车' },
+      { en:'copper pipe organ', zh:'铜管风琴' },
+      { en:'mechanical spider', zh:'机械蜘蛛' },
+      { en:'alchemist workshop', zh:'炼金工坊' },
+      { en:'submersible vessel', zh:'潜水船' },
+      { en:'timepiece tower', zh:'钟表塔' },
+      { en:'pneumatic tube network', zh:'气动管道网络' },
+      { en:'iron zeppelin', zh:'钢铁齐柏林' },
+      { en:'perpetual motion engine', zh:'永动机' },
+      { en:'cogwork golem', zh:'齿轮魔像' },
+      { en:'steam colosseum', zh:'蒸汽竞技场' },
+    ],
+  },
+
+  // ── Modifiers ──
+  modifiers: [
+    { en:'ethereal', zh:'空灵的' },
+    { en:'dramatic', zh:'戏剧性的' },
+    { en:'serene', zh:'宁静的' },
+    { en:'intense', zh:'强烈的' },
+    { en:'surreal', zh:'超现实的' },
+    { en:'cinematic', zh:'电影感的' },
+    { en:'dreamlike', zh:'如梦的' },
+    { en:'melancholic', zh:'忧郁的' },
+    { en:'vibrant', zh:'鲜艳的' },
+    { en:'ominous', zh:'不祥的' },
+    { en:'majestic', zh:'雄伟的' },
+    { en:'whimsical', zh:'异想天开的' },
+    { en:'brooding', zh:'阴郁的' },
+    { en:'luminous', zh:'发光的' },
+    { en:'haunting', zh:'萦绕心头的' },
+    { en:'majestic', zh:'庄严的' },
+    { en:'dynamic', zh:'动态的' },
+    { en:'delicate', zh:'精致的' },
+    { en:'opulent', zh:'华丽的' },
+    { en:'gritty', zh:'粗犷的' },
+    { en:'hypnotic', zh:'催眠般的' },
+    { en:'sublime', zh:'崇高的' },
+    { en:'eerie', zh:'诡异的' },
+    { en:'radiant', zh:'璀璨的' },
+    { en:'dystopian', zh:'反乌托邦的' },
+    { en:'minimalist', zh:'极简的' },
+    { en:'baroque', zh:'巴洛克的' },
+    { en:'futuristic', zh:'未来的' },
+    { en:'gothic', zh:'哥特的' },
+    { en:'psychedelic', zh:'迷幻的' },
+  ],
+
+  // ── Lighting ──
+  lighting: [
+    { en:'volumetric lighting', zh:'体积光' },
+    { en:'golden hour glow', zh:'黄金时刻光' },
+    { en:'bioluminescent glow', zh:'生物荧光' },
+    { en:'rim lighting', zh:'轮廓光' },
+    { en:'chiaroscuro', zh:'明暗对比' },
+    { en:'moonlit shadows', zh:'月光阴影' },
+    { en:'neon reflections', zh:'霓虹反射' },
+    { en:'candlelight', zh:'烛光' },
+    { en:'overcast diffused light', zh:'阴天漫射光' },
+    { en:'dappled sunlight', zh:'斑驳阳光' },
+    { en:'dramatic backlighting', zh:'戏剧性背光' },
+    { en:'infrared glow', zh:'红外辉光' },
+    { en:'underwater caustics', zh:'水下焦散' },
+    { en:'aurora illumination', zh:'极光照明' },
+    { en:'firelight flicker', zh:'火光摇曳' },
+    { en:'holographic shimmer', zh:'全息微光' },
+    { en:'ethereal radiance', zh:'空灵光芒' },
+    { en:'harsh spotlight', zh:'强烈聚光灯' },
+  ],
+
+  // ── Styles ──
+  styles: [
+    { en:'oil painting', zh:'油画' },
+    { en:'digital art', zh:'数字艺术' },
+    { en:'watercolor', zh:'水彩' },
+    { en:'concept art', zh:'概念艺术' },
+    { en:'ink wash painting', zh:'水墨画' },
+    { en:'hyperrealistic', zh:'超写实' },
+    { en:'low-poly', zh:'低多边形' },
+    { en:'pixel art', zh:'像素艺术' },
+    { en:'anime cel-shaded', zh:'赛璐璐风格' },
+    { en:'art nouveau', zh:'新艺术风格' },
+    { en:'impressionist', zh:'印象派' },
+    { en:'Ukiyo-e', zh:'浮世绘' },
+    { en:'photorealistic render', zh:'照片级渲染' },
+    { en:'matte painting', zh:'遮罩绘画' },
+    { en:'mixed media collage', zh:'混合媒体拼贴' },
+    { en:'vaporwave aesthetic', zh:'蒸汽波美学' },
+    { en:'pencil sketch', zh:'铅笔素描' },
+    { en:'gouache illustration', zh:'水粉插画' },
+    { en:'stained glass', zh:'彩色玻璃' },
+    { en:'comic book style', zh:'漫画风格' },
+  ],
+
+  // ── Atmosphere / Environment ──
+  atmosphere: [
+    { en:'in thick fog', zh:'在浓雾中' },
+    { en:'under starlit sky', zh:'在星空下' },
+    { en:'during thunderstorm', zh:'在雷暴中' },
+    { en:'at dawn', zh:'在黎明' },
+    { en:'in deep twilight', zh:'在深暮中' },
+    { en:'floating in void', zh:'漂浮于虚空' },
+    { en:'amidst falling ash', zh:'在飘落的灰烬中' },
+    { en:'shrouded in mist', zh:'笼罩在薄雾中' },
+    { en:'bathed in moonlight', zh:'沐浴在月光中' },
+    { en:'engulfed in flames', zh:'被火焰吞没' },
+    { en:'in zero gravity', zh:'在零重力中' },
+    { en:'underwater abyss', zh:'深海深渊' },
+    { en:'crystalline cavern', zh:'水晶洞穴中' },
+    { en:'post-apocalyptic wasteland', zh:'末日废土' },
+    { en:'endless desert horizon', zh:'无尽沙漠地平线' },
+    { en:'frozen tundra', zh:'冻原' },
+    { en:'enchanted meadow', zh:'魔法草地' },
+    { en:'dimensional overlap', zh:'维度重叠' },
+  ],
+
+  // ── Detail / Quality ──
+  details: [
+    { en:'intricate details', zh:'精巧细节' },
+    { en:'8K resolution', zh:'8K分辨率' },
+    { en:'ultra detailed', zh:'超精细' },
+    { en:'sharp focus', zh:'锐利对焦' },
+    { en:'masterpiece', zh:'杰作' },
+    { en:'highly detailed texture', zh:'高度精细纹理' },
+    { en:'photographic quality', zh:'照片级画质' },
+    { en:'ray traced reflections', zh:'光线追踪反射' },
+    { en:'depth of field', zh:'景深' },
+    { en:'ambient occlusion', zh:'环境光遮蔽' },
+    { en:'global illumination', zh:'全局光照' },
+    { en:'subsurface scattering', zh:'次表面散射' },
+    { en:'award-winning', zh:'获奖作品' },
+    { en:'trending on ArtStation', zh:'ArtStation热门' },
+    { en:'unreal engine render', zh:'虚幻引擎渲染' },
+    { en:'octane render', zh:'Octane渲染' },
+    { en:'studio quality', zh:'工作室品质' },
+    { en:'breathtaking composition', zh:'令人屏息的构图' },
+  ],
+};
+
+// ─── State ───
+let selectedCategory = 'landscape';
+let history = [];
+let currentPrompt = null;
+
+// ─── Init ───
+function init() {
+  renderCategoryChips();
+  loadHistory();
+  // keyboard shortcut
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); generatePrompt(); }
+  });
+}
+
+function renderCategoryChips() {
+  const container = document.getElementById('categoryChips');
+  container.innerHTML = CATEGORIES.map(c =>
+    `<div class="chip ${c.id === selectedCategory ? 'active' : ''}" data-cat="${c.id}" onclick="selectCategory('${c.id}')">${c.label}</div>`
+  ).join('');
+}
+
+function selectCategory(id) {
+  selectedCategory = id;
+  renderCategoryChips();
+}
+
+// Slider
+const slider = document.getElementById('wordSlider');
+const wordValue = document.getElementById('wordValue');
+slider.addEventListener('input', () => { wordValue.textContent = slider.value; });
+
+// ─── Prompt Generation ───
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function pickN(arr, n) {
+  const shuffled = [...arr].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, Math.min(n, shuffled.length));
+}
+
+function generatePrompt() {
+  const wordCount = parseInt(slider.value);
+  const subjects = KEYWORDS.subjects[selectedCategory] || KEYWORDS.subjects.landscape;
+
+  // Build a structured prompt
+  const subject = pick(subjects);
+  const modCount = Math.max(1, Math.floor(wordCount / 6));
+  const mods = pickN(KEYWORDS.modifiers, modCount);
+  const light = pick(KEYWORDS.lighting);
+  const style = pick(KEYWORDS.styles);
+  const atmo = Math.random() > 0.4 ? pick(KEYWORDS.atmosphere) : null;
+  const detailN = Math.max(1, Math.floor(wordCount / 8));
+  const details = pickN(KEYWORDS.details, detailN);
+
+  // Assemble English prompt
+  const parts = [];
+  parts.push(mods.map(m => m.en).join(', '));
+  parts.push(subject.en);
+  if (atmo) parts.push(atmo.en);
+  parts.push('with ' + light.en);
+  parts.push(style.en);
+  parts.push(details.map(d => d.en).join(', '));
+
+  let enPrompt = parts.filter(Boolean).join(', ');
+
+  // Trim to approximately wordCount words
+  const words = enPrompt.split(/\s+/);
+  if (words.length > wordCount + 5) {
+    enPrompt = words.slice(0, wordCount + 2).join(' ');
+  }
+
+  // Assemble Chinese translation
+  const zhParts = [];
+  zhParts.push(mods.map(m => m.zh).join('、'));
+  zhParts.push(subject.zh);
+  if (atmo) zhParts.push(atmo.zh);
+  zhParts.push(light.zh);
+  zhParts.push(style.zh);
+  zhParts.push(details.map(d => d.zh).join('、'));
+  let zhPrompt = zhParts.filter(Boolean).join('，');
+
+  currentPrompt = {
+    en: enPrompt,
+    zh: zhPrompt,
+    category: selectedCategory,
+    wordCount: words.length,
+    timestamp: Date.now(),
+  };
+
+  renderPrompt(currentPrompt);
+  addToHistory(currentPrompt);
+}
+
+function renderPrompt(p) {
+  const body = document.getElementById('promptBody');
+  const footer = document.getElementById('promptFooter');
+  const badge = document.getElementById('categoryBadge');
+  const wcEl = document.getElementById('wordCount');
+  const copyBtn = document.getElementById('btnCopy');
+
+  body.innerHTML = `
+    <div class="prompt-en animate-in">${p.en}</div>
+    <div class="prompt-zh animate-in">${p.zh}</div>
+  `;
+
+  badge.textContent = p.category.toUpperCase();
+  badge.style.display = 'inline-block';
+  wcEl.textContent = `${p.wordCount} words`;
+  footer.style.display = 'flex';
+  copyBtn.classList.remove('copied');
+  copyBtn.innerHTML = '📋 Copy';
+}
+
+// ─── Copy ───
+function copyPrompt() {
+  if (!currentPrompt) return;
+  const text = currentPrompt.en + '\n\n' + currentPrompt.zh;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('btnCopy');
+    btn.classList.add('copied');
+    btn.innerHTML = '✅ Copied!';
+    showToast('Copied to clipboard!');
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '📋 Copy'; }, 2000);
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied to clipboard!');
+  });
+}
+
+// ─── Toast ───
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── History ───
+function loadHistory() {
+  try {
+    const saved = localStorage.getItem('promptforge_history');
+    if (saved) history = JSON.parse(saved);
+  } catch(e) {}
+  renderHistory();
+}
+
+function saveHistory() {
+  try { localStorage.setItem('promptforge_history', JSON.stringify(history.slice(0, 50))); } catch(e) {}
+}
+
+function addToHistory(p) {
+  history.unshift({ en: p.en, zh: p.zh, category: p.category, wordCount: p.wordCount, timestamp: p.timestamp });
+  if (history.length > 50) history = history.slice(0, 50);
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<div class="history-empty">No prompts yet</div>';
+    return;
+  }
+  list.innerHTML = history.map((h, i) => `
+    <div class="history-item" onclick="loadFromHistory(${i})">
+      <div class="history-item-en">${escHtml(h.en)}</div>
+      <div class="history-item-meta">
+        <span class="history-item-cat">${h.category}</span>
+        <span>${h.wordCount}w</span>
+        <span>${timeAgo(h.timestamp)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadFromHistory(i) {
+  const h = history[i];
+  currentPrompt = { en: h.en, zh: h.zh, category: h.category, wordCount: h.wordCount, timestamp: h.timestamp };
+  renderPrompt(currentPrompt);
+  // Also set category
+  selectedCategory = h.category;
+  renderCategoryChips();
+  // Scroll to top on mobile
+  document.querySelector('.prompt-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearHistory() {
+  history = [];
+  saveHistory();
+  renderHistory();
+}
+
+// ─── Utilities ───
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  return Math.floor(diff / 86400000) + 'd ago';
+}
+
+// ─── Boot ───
+init();
+</script>
+</body>
+</html>
